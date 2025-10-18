@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Shop Day Book</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-color: #f5f5f5;
+    }
+
+    h1 {
+      font-style: italic;
+      text-align: center;
+      color: #6204fa;
+    }
+
+    form {
+      background-color: white;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      max-width: 500px;
+      width: 90%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0 15px 0;
+      box-sizing: border-box;
+    }
+
+    button {
+      background-color: #7305f0;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #5203c8;
+    }
+
+    #filters {
+      max-width: 500px;
+      width: 90%;
+      margin: auto;
+      margin-bottom: 20px;
+      background-color: white;
+      padding: 15px;
+      border-radius: 10px;
+    }
+
+    #filters label {
+      margin-right: 10px;
+    }
+
+    .table-container {
+      width: 90%;
+      margin: auto;
+      overflow-x: auto;
+      background-color: white;
+      border-radius: 10px;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px; /* ensure scroll on small screens */
+    }
+
+    table, th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background-color: #8a0af3;
+      color: white;
+    }
+
+    .delete-btn {
+      background-color: #f33;
+      padding: 5px 10px;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    .delete-btn:hover {
+      background-color: #c00;
+    }
+
+    @media (max-width: 600px) {
+      form, #filters, .table-container {
+        width: 95%;
+        padding: 15px;
+      }
+
+      input, select, button {
+        padding: 8px;
+        font-size: 14px;
+      }
+
+      th, td {
+        padding: 8px;
+        font-size: 14px;
+      }
+    }
+
+    @media (max-width: 400px) {
+      #filters label, #filters select, #filters input {
+        display: block;
+        width: 100%;
+        margin-bottom: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<h1>Day Book</h1>
+
+<form id="transactionForm">
+  <input type="date" id="date" required />
+  <select id="type" required>
+    <option value="">Select Type</option>
+    <option value="sale">Sale</option>
+    <option value="purchase">Purchase</option>
+    <option value="expense">Expense</option>
+  </select>
+  <input type="text" id="item" placeholder="Item Name" required />
+  <input type="number" id="quantity" placeholder="Quantity" required min="0" />
+  <input type="number" id="price" placeholder="Price per Unit" required min="0" />
+  <button type="submit">Add Transaction</button>
+</form>
+
+<div id="filters">
+  <label for="filterType">Filter by Type:</label>
+  <select id="filterType">
+    <option value="">All</option>
+    <option value="sale">Sale</option>
+    <option value="purchase">Purchase</option>
+    <option value="expense">Expense</option>
+  </select>
+
+  <label for="filterDate">Filter by Date:</label>
+  <input type="date" id="filterDate" />
+
+  <p id="dailyTotal" style="font-weight:bold; margin-top:10px;">Daily Total: 0</p>
+  <p id="saleTotal" style="font-weight:bold; margin-top:5px;">Sale Total: 0</p>
+  <p id="purchaseTotal" style="font-weight:bold; margin-top:5px;">Purchase Total: 0</p>
+  <p id="expenseTotal" style="font-weight:bold; margin-top:5px;">Expense Total: 0</p>
+</div>
+
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Type</th>
+        <th>Item</th>
+        <th>Quantity</th>
+        <th>Price</th>
+        <th>Total</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="transactionTable">
+      <!-- Transactions will appear here -->
+    </tbody>
+  </table>
+</div>
+
+<script>
+const form = document.getElementById('transactionForm');
+const tableBody = document.getElementById('transactionTable');
+const filterType = document.getElementById('filterType');
+const filterDate = document.getElementById('filterDate');
+const dailyTotalEl = document.getElementById('dailyTotal');
+const saleTotalEl = document.getElementById('saleTotal');
+const purchaseTotalEl = document.getElementById('purchaseTotal');
+const expenseTotalEl = document.getElementById('expenseTotal');
+
+let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+function renderTransactions() {
+  tableBody.innerHTML = '';
+
+  const filtered = transactions.filter(t => {
+    return (filterType.value === '' || t.type === filterType.value) &&
+           (filterDate.value === '' || t.date === filterDate.value);
+  });
+
+  let dailyTotal = 0, saleTotal = 0, purchaseTotal = 0, expenseTotal = 0;
+
+  filtered.forEach((t, index) => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${t.date}</td>
+      <td>${t.type}</td>
+      <td>${t.item}</td>
+      <td>${t.quantity}</td>
+      <td>${t.price}</td>
+      <td>${t.total}</td>
+      <td><button class="delete-btn" data-index="${index}">Delete</button></td>
+    `;
+    tableBody.appendChild(row);
+
+    dailyTotal += t.total;
+    if(t.type === 'sale') saleTotal += t.total;
+    if(t.type === 'purchase') purchaseTotal += t.total;
+    if(t.type === 'expense') expenseTotal += t.total;
+  });
+
+  dailyTotalEl.textContent = `Daily Total: ${dailyTotal}`;
+  saleTotalEl.textContent = `Sale Total: ${saleTotal}`;
+  purchaseTotalEl.textContent = `Purchase Total: ${purchaseTotal}`;
+  expenseTotalEl.textContent = `Expense Total: ${expenseTotal}`;
+
+  document.querySelectorAll('.delete-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = btn.getAttribute('data-index');
+      deleteTransaction(idx);
+    });
+  });
+}
+
+function deleteTransaction(index) {
+  transactions.splice(index, 1);
+  localStorage.setItem('transactions', JSON.stringify(transactions));
+  renderTransactions();
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const date = document.getElementById('date').value;
+  const type = document.getElementById('type').value;
+  const item = document.getElementById('item').value;
+  const quantity = parseFloat(document.getElementById('quantity').value);
+  const price = parseFloat(document.getElementById('price').value);
+  const total = quantity * price;
+
+  transactions.push({ date, type, item, quantity, price, total });
+  localStorage.setItem('transactions', JSON.stringify(transactions));
+  renderTransactions();
+  form.reset();
+});
+
+filterType.addEventListener('change', renderTransactions);
+filterDate.addEventListener('change', renderTransactions);
+
+renderTransactions();
+</script>
+
+</body>
+</html>
